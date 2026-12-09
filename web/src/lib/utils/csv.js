@@ -3,6 +3,27 @@
  */
 
 /**
+ * Escape one value for a CSV cell.
+ *
+ * Cells that a spreadsheet would read as a formula (starting with an equals,
+ * plus, minus or at sign, a tab or a carriage return) get a leading
+ * apostrophe, so values taken from
+ * scanned servers, such as a Server header of =HYPERLINK(...), are shown as
+ * text instead of being executed when the file is opened (OWASP CSV
+ * injection). Cells with commas, quotes or newlines are then quoted.
+ * @param {unknown} cell
+ * @returns {string}
+ */
+export function escapeCsvCell(cell) {
+	let value = cell == null ? '' : String(cell);
+	if (/^[=+\-@\t\r]/.test(value)) {
+		value = `'${value}`;
+	}
+	value = value.replace(/"/g, '""');
+	return /[,"\n\r]/.test(value) ? `"${value}"` : value;
+}
+
+/**
  * Convert server data to CSV format and trigger a download
  * @param {Array} servers - Array of server objects to export
  * @param {String} filename - Name of the CSV file to download
@@ -26,7 +47,10 @@ export function exportServersToCSV(servers, filename = 'server-data.csv') {
 		'Header Score',
 		'Certificate Score',
 		'Admin Risk',
-		'API Risk'
+		'API Risk',
+		'Server',
+		'X-Powered-By',
+		'X-AspNet-Version'
 	];
 
 	// Function to determine status from ping results
@@ -62,21 +86,16 @@ export function exportServersToCSV(servers, filename = 'server-data.csv') {
 		server.header_score || 'N/A',
 		server.cert_score || 'N/A',
 		server.admin_risk || 'N/A',
-		server.api_risk || 'N/A'
+		server.api_risk || 'N/A',
+		server.server_header || '',
+		server.powered_by || '',
+		server.aspnet_version || ''
 	]);
 
 	// Combine headers and rows
 	const csvContent = [
 		headers.join(','),
-		...rows.map((row) =>
-			row
-				.map((cell) => {
-					// Escape values that contain commas, quotes, or newlines
-					const value = String(cell).replace(/"/g, '""');
-					return /[,"\n\r]/.test(value) ? `"${value}"` : value;
-				})
-				.join(',')
-		)
+		...rows.map((row) => row.map(escapeCsvCell).join(','))
 	].join('\n');
 
 	// Create a blob and download link
