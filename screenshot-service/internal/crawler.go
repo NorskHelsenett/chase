@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/url"
 	"os"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -133,7 +134,11 @@ func (c *Crawler) Crawl(ctx context.Context, targetURL string, waitTime time.Dur
 	// SSRF guard inside the browser: every request the page makes (main
 	// document, redirect hops, sub-resources, fetch/XHR) is paused and its host
 	// checked against netguard before Chromium is allowed to send it.
-	blockedDocument, stopGuard := guardRequests(ctx, page)
+	targetHost := ""
+	if u, err := url.Parse(targetURL); err == nil {
+		targetHost = u.Hostname()
+	}
+	blockedDocument, stopGuard := guardRequests(ctx, page, targetHost)
 	defer stopGuard()
 
 	// Set user agent to avoid being blocked
@@ -302,7 +307,13 @@ func (c *Crawler) Crawl(ctx context.Context, targetURL string, waitTime time.Dur
 // DNS-rebinding host with a near-zero TTL could still race it. With the
 // same-origin policy enabled, page scripts cannot read such cross-origin
 // responses, which limits the impact to what is rendered in the screenshot.
-func guardRequests(ctx context.Context, page *rod.Page) (*atomic.Bool, func()) {
+//
+// When CHASE_CONTACT is set, page navigations to the target's own site also get
+// a From header with that address. Sub-resources and other hosts (CDNs,
+// analytics, third-party iframes) do not, so the contact address is only sent
+// to the operator of the host being captured.
+func guardRequests(ctx context.Context, page *rod.Page, targetHost string) (*atomic.Bool, func()) {
+	contact := Contact()
 	blockedDocument := &atomic.Bool{}
 
 	var mu sync.Mutex
@@ -343,11 +354,39 @@ func guardRequests(ctx context.Context, page *rod.Page) (*atomic.Bool, func()) {
 			h.Response.Fail(proto.NetworkErrorReasonBlockedByClient)
 			return
 		}
+		if contact != "" && h.Request.IsNavigation() && sameSite(u.Hostname(), targetHost) {
+			h.ContinueRequest(&proto.FetchContinueRequest{Headers: withFromHeader(h.Request.Headers(), contact)})
+			return
+		}
 		h.ContinueRequest(&proto.FetchContinueRequest{})
 	})
 	go router.Run()
 
 	return blockedDocument, func() { _ = router.Stop() }
+}
+
+// sameSite reports whether host is targetHost, treating a leading "www." as
+// insignificant so the common apex <-> www redirect keeps the header.
+func sameSite(host, targetHost string) bool {
+	if host == "" || targetHost == "" {
+		return false
+	}
+	norm := func(h string) string { return strings.TrimPrefix(strings.ToLower(h), "www.") }
+	return norm(host) == norm(targetHost)
+}
+
+// withFromHeader copies a paused request's headers and adds From. Overriding
+// headers in Fetch.continueRequest replaces the whole set, so every existing
+// header has to be carried over.
+func withFromHeader(headers proto.NetworkHeaders, contact string) []*proto.FetchHeaderEntry {
+	entries := make([]*proto.FetchHeaderEntry, 0, len(headers)+1)
+	for name, value := range headers {
+		if strings.EqualFold(name, "From") {
+			continue
+		}
+		entries = append(entries, &proto.FetchHeaderEntry{Name: name, Value: value.String()})
+	}
+	return append(entries, &proto.FetchHeaderEntry{Name: "From", Value: contact})
 }
 
 // Close shuts down the browser and removes its temporary user-data directory.

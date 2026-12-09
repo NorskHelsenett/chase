@@ -509,6 +509,9 @@ func (h *Handler) preflightStatus(targetURL string) (int, error) {
 		return 0, err
 	}
 	req.Header.Set("User-Agent", internal.UserAgent())
+	if c := internal.Contact(); c != "" {
+		req.Header.Set("From", c)
+	}
 
 	resp, err := h.httpClient.Do(req)
 	if err != nil {

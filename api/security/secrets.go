@@ -9,6 +9,8 @@ import (
 	"os"
 	"regexp"
 	"strings"
+
+	"github.com/norskhelsenett/chase/utils"
 )
 
 const (
@@ -332,7 +334,7 @@ func (s *Scanner) fetchDirectContent(ctx context.Context, targetURL string, limi
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", chaseUserAgent(targetURL))
+	utils.SetChaseHeaders(req, targetURL)
 
 	resp, err := s.doRequest(s.client(true, false), req)
 	if err != nil {

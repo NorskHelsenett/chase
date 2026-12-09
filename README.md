@@ -100,7 +100,8 @@ Below are the environment variables used by CHASE. Set these in your `api/.env` 
 
 | Variable                  | Default Value | Description                                                      |
 |--------------------------|---------------|------------------------------------------------------------------|
-| CHASE_HOSTNAME            | (empty)       | Hostname for scanner, used in User-Agent header.                 |
+| CHASE_HOSTNAME            | (empty)       | URL in the `ChaseMonitor/1.0 (+<url>)` User-Agent; point it at a page explaining the scans. Falls back to the GitHub repo. Set on both the API and the screenshot service. |
+| CHASE_CONTACT             | (empty)       | Contact email sent as the HTTP `From` header so site operators can reach you. Invalid values are logged and ignored. Set on both the API and the screenshot service (which sends it only on page loads of the target host). |
 | SCREENSHOT_SERVICE_URL    | (empty)       | URL for screenshot microservice.                                 |
 | MONITORING_INTERVAL       | 5             | Interval (minutes) for server monitoring.                        |
 | OIDC_ISSUER_URL           | (empty)       | OIDC issuer URL for authentication.                              |
