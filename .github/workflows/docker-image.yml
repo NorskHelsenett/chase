@@ -74,6 +74,14 @@ jobs:
           fi
           repo_lower=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
           echo "REPOSITORY_LOWER=$repo_lower" >> "$GITHUB_ENV"
+          # Per-branch build cache tag (buildcache-<branch>). One shared tag
+          # written by concurrent runs on different branches left a cache
+          # manifest pointing at layers the Forgejo registry no longer had, and
+          # every later build failed importing it. With the concurrency group
+          # (cancel-in-progress) each tag now has at most one writer. Branch
+          # names are reduced to valid tag characters and capped in length.
+          cache_branch=$(echo "${{ github.ref_name }}" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9_.-]/-/g' | cut -c1-100)
+          echo "CACHE_BRANCH=$cache_branch" >> "$GITHUB_ENV"
 
       # QEMU disabled: only needed to emulate non-native arch (arm64). All
       # images now build for the runner's native linux/amd64, so the extra
@@ -145,8 +153,13 @@ jobs:
             GIT_BRANCH=${{ github.ref_name }}
             BUILD_DATE=${{ steps.build-date.outputs.date }}
             VERSION=${{ steps.meta-app.outputs.version }}
-          cache-from: type=registry,ref=${{ env.REGISTRY_HOST }}/${{ env.REPOSITORY_LOWER }}:buildcache
-          cache-to: type=registry,ref=${{ env.REGISTRY_HOST }}/${{ env.REPOSITORY_LOWER }}:buildcache,mode=max
+          # Read this branch's cache, then main's so new branches start warm.
+          # Only this branch's tag is written; ignore-error keeps a failed
+          # cache export from failing an otherwise good build.
+          cache-from: |
+            type=registry,ref=${{ env.REGISTRY_HOST }}/${{ env.REPOSITORY_LOWER }}:buildcache-${{ env.CACHE_BRANCH }}
+            type=registry,ref=${{ env.REGISTRY_HOST }}/${{ env.REPOSITORY_LOWER }}:buildcache-main
+          cache-to: type=registry,ref=${{ env.REGISTRY_HOST }}/${{ env.REPOSITORY_LOWER }}:buildcache-${{ env.CACHE_BRANCH }},mode=max,ignore-error=true
 
       # ---------- Screenshot service image ----------
       - name: Screenshot image metadata
@@ -181,8 +194,13 @@ jobs:
             GIT_BRANCH=${{ github.ref_name }}
             BUILD_DATE=${{ steps.build-date.outputs.date }}
             VERSION=${{ steps.meta-shot.outputs.version }}
-          cache-from: type=registry,ref=${{ env.REGISTRY_HOST }}/${{ env.REPOSITORY_LOWER }}/screenshotr:buildcache
-          cache-to: type=registry,ref=${{ env.REGISTRY_HOST }}/${{ env.REPOSITORY_LOWER }}/screenshotr:buildcache,mode=max
+          # Read this branch's cache, then main's so new branches start warm.
+          # Only this branch's tag is written; ignore-error keeps a failed
+          # cache export from failing an otherwise good build.
+          cache-from: |
+            type=registry,ref=${{ env.REGISTRY_HOST }}/${{ env.REPOSITORY_LOWER }}/screenshotr:buildcache-${{ env.CACHE_BRANCH }}
+            type=registry,ref=${{ env.REGISTRY_HOST }}/${{ env.REPOSITORY_LOWER }}/screenshotr:buildcache-main
+          cache-to: type=registry,ref=${{ env.REGISTRY_HOST }}/${{ env.REPOSITORY_LOWER }}/screenshotr:buildcache-${{ env.CACHE_BRANCH }},mode=max,ignore-error=true
 
       # ---------- Publish Helm chart (main only), pinning BOTH digests ----------
       - name: Install Helm
