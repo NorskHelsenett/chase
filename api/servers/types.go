@@ -63,6 +63,9 @@ type PingResult struct {
 
 	// Transient — extracted during ping, used to update Server, not persisted
 	siteMetadata SiteMetadata `gorm:"-" json:"-"`
+	// Transient — technology headers from the response, upserted into
+	// server_headers; nil when the ping got no HTTP response
+	headers *ServerHeaders `gorm:"-" json:"-"`
 }
 
 // SiteMetadata holds lightweight metadata extracted from an HTML page's <head>.

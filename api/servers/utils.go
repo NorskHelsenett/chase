@@ -136,6 +136,8 @@ func pingServer(server Server) PingResult {
 		// If we got here, the request was successful
 		result.ResponseTime = float64(time.Since(startTime).Milliseconds())
 		result.StatusCode = resp.StatusCode
+		headers := extractServerHeaders(resp.Header)
+		result.headers = &headers
 
 		// Extract certificate and connection details if HTTPS
 		if scheme == "https://" && resp.TLS != nil && len(resp.TLS.PeerCertificates) > 0 {

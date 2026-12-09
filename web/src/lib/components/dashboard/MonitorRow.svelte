@@ -141,6 +141,11 @@
 			{#if server.site_title}
 				<span class="site-title">{server.site_title}</span>
 			{/if}
+			{#if server.server_header || server.powered_by}
+				<span class="server-tech" title="Server / X-Powered-By headers from the latest ping">
+					{[server.server_header, server.powered_by].filter(Boolean).join(' · ')}
+				</span>
+			{/if}
 		</div>
 	</div>
 </td>
@@ -271,6 +276,16 @@
 		text-overflow: ellipsis;
 		font-size: 0.6875rem;
 		color: #6b7280;
+		line-height: 1.2;
+	}
+
+	.server-tech {
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+		font-size: 0.625rem;
+		color: #9ca3af;
 		line-height: 1.2;
 	}
 
