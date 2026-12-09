@@ -48,6 +48,9 @@ func checkServer(serverID uint, resultChan chan<- any) {
 	}
 
 	db.Create(&result)
+	if err := saveServerHeaders(db, server.ID, &result); err != nil {
+		log.Printf("Error saving headers for %s: %v", server.URL, err)
+	}
 
 	// Broadcast to SSE clients
 	BroadcastPing(serverID, server.ExpectedStatusCode, result)
@@ -107,6 +110,13 @@ func DeleteServer(c *gin.Context) {
 	if err := tx.Where("server_id = ?", serverID).Delete(&PingResult{}).Error; err != nil {
 		tx.Rollback()
 		c.JSON(500, gin.H{"error": "Failed to delete server ping results"})
+		return
+	}
+
+	// Server headers hold only current state, so drop them outright
+	if err := tx.Where("server_id = ?", serverID).Delete(&ServerHeaders{}).Error; err != nil {
+		tx.Rollback()
+		c.JSON(500, gin.H{"error": "Failed to delete server headers"})
 		return
 	}
 

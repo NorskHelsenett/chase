@@ -40,6 +40,10 @@ export interface Server extends BaseModel {
 	site_description?: string;
 	og_image?: string;
 	favicon?: string;
+	// Technology headers from the latest ping
+	server_header?: string;
+	powered_by?: string;
+	aspnet_version?: string;
 }
 
 interface Finding {

@@ -29,7 +29,10 @@
 					server.url.toLowerCase().includes(query) ||
 					server.comment?.toLowerCase().includes(query) ||
 					server.site_title?.toLowerCase().includes(query) ||
-					server.site_description?.toLowerCase().includes(query)
+					server.site_description?.toLowerCase().includes(query) ||
+					server.server_header?.toLowerCase().includes(query) ||
+					server.powered_by?.toLowerCase().includes(query) ||
+					server.aspnet_version?.toLowerCase().includes(query)
 			);
 		}
 

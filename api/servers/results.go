@@ -48,6 +48,9 @@ type serverSummary struct {
 	SiteDescription     string    `json:"site_description,omitempty"`
 	OGImage             string    `json:"og_image,omitempty"`
 	Favicon             string    `json:"favicon,omitempty"`
+	ServerHeader        string    `json:"server_header,omitempty"`
+	PoweredBy           string    `json:"powered_by,omitempty"`
+	AspNetVersion       string    `json:"aspnet_version,omitempty"`
 }
 
 // GetServerResults handles the request to retrieve ping results for a specific server.
@@ -181,6 +184,7 @@ func GetServersWithSecurityStatus(c *gin.Context) {
 	}
 
 	summaries := make([]serverSummary, len(servers))
+	headersByServer := loadServerHeaders(db)
 
 	for i := range servers {
 		summaries[i] = serverSummary{
@@ -200,6 +204,11 @@ func GetServersWithSecurityStatus(c *gin.Context) {
 			SiteTitle:          servers[i].SiteTitle,
 			SiteDescription:    servers[i].SiteDescription,
 			OGImage:            servers[i].OGImage,
+		}
+		if h, ok := headersByServer[servers[i].ID]; ok {
+			summaries[i].ServerHeader = h.Server
+			summaries[i].PoweredBy = h.PoweredBy
+			summaries[i].AspNetVersion = h.AspNetVersion
 		}
 
 		// Check latest ping to determine status

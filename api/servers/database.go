@@ -16,7 +16,7 @@ const serverBatchSize = 100
 
 func AutoMigrate(db *gorm.DB) error {
 	// Migrate the schemas
-	if err := db.AutoMigrate(&Server{}, &PingResult{}, &PingHourlySummary{}, &PingDailySummary{}, &GeoCache{}); err != nil {
+	if err := db.AutoMigrate(&Server{}, &PingResult{}, &PingHourlySummary{}, &PingDailySummary{}, &GeoCache{}, &ServerHeaders{}); err != nil {
 		return err
 	}
 
@@ -278,6 +278,12 @@ func RunMonitoring() {
 				if err := txn.Create(&result).Error; err != nil {
 					txn.Rollback()
 					log.Printf("Error saving ping result for %s: %v", server.URL, err)
+					continue
+				}
+
+				if err := saveServerHeaders(txn, server.ID, &result); err != nil {
+					txn.Rollback()
+					log.Printf("Error saving headers for %s: %v", server.URL, err)
 					continue
 				}
 
