@@ -53,6 +53,11 @@ chase:
     # (10 below) — higher just queues inside the service and returns 503s.
     - name: SCREENSHOT_MAX_PARALLEL
       value: "8"
+    # Identify scans to site operators. Set the same values on screenshotr.
+    # - name: CHASE_HOSTNAME
+    #   value: "https://chase.example.com/about"
+    # - name: CHASE_CONTACT
+    #   value: "security@example.com"
   services:
     - name: http
       port: 8080
@@ -122,6 +127,11 @@ screenshotr:
       value: "10"
     - name: CRAWL_TIMEOUT
       value: '7'
+    # Same values as on chase, so browser captures identify themselves too.
+    # - name: CHASE_HOSTNAME
+    #   value: "https://chase.example.com/about"
+    # - name: CHASE_CONTACT
+    #   value: "security@example.com"
   resources:
     requests:
       memory: "128Mi" # Request 512 MiB of memory

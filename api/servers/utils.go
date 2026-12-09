@@ -8,13 +8,13 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"os"
 	"path"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/norskhelsenett/chase/netguard"
+	"github.com/norskhelsenett/chase/utils"
 	"golang.org/x/net/html"
 )
 
@@ -109,12 +109,6 @@ func pingServer(server Server) PingResult {
 			},
 		}
 
-		// Use ENV CHASE_HOSTNAME for User-Agent, else fallback to GitHub repo URL
-		scannerURL := os.Getenv("CHASE_HOSTNAME")
-		if scannerURL == "" {
-			scannerURL = "https://github.com/NorskHelsenett/chase"
-		}
-
 		// Create request
 		req, err := http.NewRequest("GET", fullURL, nil)
 		if err != nil {
@@ -122,7 +116,7 @@ func pingServer(server Server) PingResult {
 			continue
 		}
 
-		req.Header.Set("User-Agent", "ChaseMonitor/1.0 (+"+scannerURL+") Automated Security Scanner for "+server.URL)
+		utils.SetChaseHeaders(req, server.URL)
 		req.Header.Set("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8")
 
 		startTime := time.Now()
@@ -150,7 +144,7 @@ func pingServer(server Server) PingResult {
 				if baseURL := resp.Request.URL; baseURL != nil {
 					resolveSiteMetadataURLs(&result.siteMetadata, baseURL)
 					if shouldPreferManifestIcon(result.siteMetadata) {
-						if manifestIcon, err := fetchManifestIcon(client, req.Header.Get("User-Agent"), result.siteMetadata.ManifestURL); err == nil && manifestIcon != "" {
+						if manifestIcon, err := fetchManifestIcon(client, server.URL, result.siteMetadata.ManifestURL); err == nil && manifestIcon != "" {
 							result.siteMetadata.Favicon = manifestIcon
 						}
 					}
@@ -388,12 +382,12 @@ type manifestIcon struct {
 	Type  string `json:"type"`
 }
 
-func fetchManifestIcon(client *http.Client, userAgent string, manifestURL string) (string, error) {
+func fetchManifestIcon(client *http.Client, serverURL string, manifestURL string) (string, error) {
 	req, err := http.NewRequest(http.MethodGet, manifestURL, nil)
 	if err != nil {
 		return "", err
 	}
-	req.Header.Set("User-Agent", userAgent)
+	utils.SetChaseHeaders(req, serverURL)
 	req.Header.Set("Accept", "application/manifest+json,application/json;q=0.9,*/*;q=0.5")
 
 	resp, err := client.Do(req)

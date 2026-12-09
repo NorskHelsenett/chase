@@ -9,13 +9,13 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/norskhelsenett/chase/database"
 	"github.com/norskhelsenett/chase/netguard"
+	"github.com/norskhelsenett/chase/utils"
 	"gorm.io/gorm"
 )
 
@@ -177,12 +177,7 @@ func fetchFavicon(server Server, targetURL string) (*http.Response, error) {
 		return nil, err
 	}
 
-	scannerURL := os.Getenv("CHASE_HOSTNAME")
-	if scannerURL == "" {
-		scannerURL = "https://github.com/NorskHelsenett/chase"
-	}
-
-	req.Header.Set("User-Agent", "ChaseMonitor/1.0 (+"+scannerURL+") Automated Security Scanner for "+server.URL)
+	utils.SetChaseHeaders(req, server.URL)
 	req.Header.Set("Accept", "image/x-icon,image/vnd.microsoft.icon,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5")
 
 	client := &http.Client{
